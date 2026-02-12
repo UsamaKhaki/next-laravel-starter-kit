@@ -12,7 +12,7 @@ A production-ready **monorepo** with **Next.js 15** and **Laravel 12** — featu
 - **API docs** — L5-Swagger (OpenAPI) auto-generated from annotations
 - **UI components** — shadcn/ui (57+ components), Tailwind CSS v4, dark mode via next-themes
 - **Forms** — React Hook Form + Zod validation with reusable field wrappers (`InputField`, `SelectField`, `CheckboxField`)
-- **API calls** — React Query (TanStack Query v5) with a shared `apiFetch` wrapper
+- **API calls** — React Query (TanStack Query v5) with `apiFetch` wrapper + `useAccessToken()` hook for authenticated requests
 - **Dashboard** — Sidebar layout (shadcn sidebar-08 block) with nav, user menu, and sign-out
 - **Database** — Eloquent ORM with PostgreSQL, UUID primary keys, migrations, and seeding
 - **Refresh tokens** — DB-stored with hashing, per-token revocation, rotation, and scheduled cleanup
@@ -25,7 +25,7 @@ A production-ready **monorepo** with **Next.js 15** and **Laravel 12** — featu
 | Monorepo   | Turborepo + pnpm                      | 2.8 / 10.6 |
 | Frontend   | Next.js (App Router, Turbopack)       | 15.5       |
 | Backend    | Laravel                               | 12.x       |
-| Language   | PHP                                   | 8.3+       |
+| Language   | PHP                                   | 8.4+       |
 | UI Library | shadcn/ui + Tailwind CSS              | v4         |
 | Auth (FE)  | NextAuth (Auth.js)                    | v5 beta    |
 | Auth (BE)  | php-open-source-saver/jwt-auth        | latest     |
@@ -103,7 +103,7 @@ next-laravel-starter-kit/
 
 - **Node.js** ≥ 20
 - **pnpm** ≥ 10.6 (`npm install -g pnpm`)
-- **PHP** ≥ 8.3
+- **PHP** ≥ 8.4
 - **Composer** ≥ 2.x
 - **PostgreSQL** running locally (or a remote connection string)
 
@@ -185,21 +185,20 @@ php artisan db:seed
 
 ### 4. Start Development
 
-Start the Laravel backend and Next.js frontend in separate terminals:
+Start both servers with a single command from the root:
 
 ```bash
-# Terminal 1 — Backend
-cd apps/api
-php artisan serve --port=3003
-
-# Terminal 2 — Frontend (from root)
 pnpm dev
 ```
 
-Or use the root dev command which starts both:
+Or start them individually:
 
 ```bash
-pnpm dev
+# Backend only
+pnpm dev:api
+
+# Frontend only
+pnpm dev:admin
 ```
 
 | App             | URL                        |
@@ -212,13 +211,15 @@ pnpm dev
 
 ### Root (pnpm / Turborepo)
 
-| Command            | Description                        |
-| ------------------ | ---------------------------------- |
-| `pnpm dev`         | Start all apps in development mode |
-| `pnpm build`       | Build frontend packages            |
-| `pnpm lint`        | Lint frontend packages             |
-| `pnpm check-types` | Type-check frontend packages       |
-| `pnpm format`      | Format all files with Prettier     |
+| Command            | Description                                      |
+| ------------------ | ------------------------------------------------ |
+| `pnpm dev`         | Start both frontend + backend (via concurrently) |
+| `pnpm dev:admin`   | Start frontend only (port 3002)                  |
+| `pnpm dev:api`     | Start backend only (port 3003)                   |
+| `pnpm build`       | Build frontend packages                          |
+| `pnpm lint`        | Lint frontend packages                           |
+| `pnpm check-types` | Type-check frontend packages                     |
+| `pnpm format`      | Format all files with Prettier                   |
 
 ### Backend (apps/api — Artisan)
 
@@ -243,9 +244,9 @@ The starter kit comes with a complete auth system:
 
 ### Flow
 
-1. **Credentials login:** User signs in → NextAuth calls `POST /api/auth/login` on Laravel → Laravel validates, returns `{ user, accessToken, refreshToken }` → tokens stored in NextAuth JWT → `AuthSync` syncs access token to in-memory store → `apiFetch` attaches `Authorization: Bearer <token>` to API requests
+1. **Credentials login:** User signs in → NextAuth calls `POST /api/auth/login` on Laravel → Laravel validates, returns `{ user, accessToken, refreshToken }` → tokens stored in NextAuth JWT → `useAccessToken()` hook provides token to components → `apiFetch(path, options, token)` attaches `Authorization: Bearer <token>` to API requests
 2. **Google OAuth:** User clicks "Sign in with Google" → NextAuth handles OAuth flow → on success, NextAuth calls `POST /api/auth/social-login` on Laravel with Google access token → Laravel uses Socialite to validate + upsert user → returns `{ user, accessToken, refreshToken }` → same flow as credentials from here
-3. **Token refresh:** NextAuth `jwt` callback detects near-expiry access token → calls `POST /api/auth/refresh` → Laravel verifies, revokes old refresh token, issues new pair (rotation) → NextAuth JWT updated
+3. **Token refresh:** NextAuth `jwt` callback checks `accessTokenExpiry` timestamp (set at 14 min) → when expired, calls `POST /api/auth/refresh` → Laravel verifies, revokes old refresh token, issues new pair (rotation) → NextAuth JWT updated with new expiry
 
 ### Forgot Password
 
