@@ -46,8 +46,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             return null;
           }
 
-          const json = await res.json();
-          const data = json.data;
+          const data = await res.json();
 
           // Return user object — stored in the JWT
           return {
@@ -79,6 +78,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.name = user.name;
         token.accessToken = (user as { accessToken?: string }).accessToken;
         token.refreshToken = (user as { refreshToken?: string }).refreshToken;
+        token.accessTokenExpiry = Date.now() + 14 * 60 * 1000; // 14 min
         token.provider = 'credentials';
         return token;
       }
@@ -96,14 +96,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           });
 
           if (res.ok) {
-            const json = await res.json();
-            const data = json.data;
+            const data = await res.json();
 
             token.id = data.user?.id;
             token.email = data.user?.email;
             token.name = data.user?.name;
             token.accessToken = data.accessToken;
             token.refreshToken = data.refreshToken;
+            token.accessTokenExpiry = Date.now() + 14 * 60 * 1000; // 14 min
             token.provider = 'google';
           }
         } catch {
@@ -117,8 +117,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
 
       // On subsequent requests, try to refresh if access token may be expired
-      // JWT TTL is 15 minutes — refresh proactively
-      if (token.refreshToken) {
+      // JWT TTL is 15 minutes — refresh proactively at 14 minutes
+      const accessTokenExpiry = token.accessTokenExpiry as number | undefined;
+      if (accessTokenExpiry && Date.now() >= accessTokenExpiry && token.refreshToken) {
         return await refreshAccessToken(token);
       }
 
@@ -166,13 +167,13 @@ async function refreshAccessToken(
       };
     }
 
-    const json = await res.json();
-    const data = json.data;
+    const data = await res.json();
 
     return {
       ...token,
       accessToken: data.accessToken,
       refreshToken: data.refreshToken, // Rotated refresh token
+      accessTokenExpiry: Date.now() + 14 * 60 * 1000, // 14 min
     };
   } catch {
     return {

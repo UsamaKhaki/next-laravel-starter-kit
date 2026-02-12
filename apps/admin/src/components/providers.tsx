@@ -10,14 +10,19 @@ import { setAccessToken } from '@/lib/auth-token';
 
 /**
  * Keeps the in-memory token store in sync with the NextAuth session.
- * Rendered inside SessionProvider so useSession() works.
+ * This is a fallback for non-hook contexts. Components should prefer
+ * the useAccessToken() hook for reliable token access.
  */
 function AuthSync({ children }: { children: React.ReactNode }) {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
 
   useEffect(() => {
-    setAccessToken((session as { accessToken?: string })?.accessToken ?? null);
-  }, [session]);
+    if (status === 'authenticated') {
+      setAccessToken((session as { accessToken?: string })?.accessToken ?? null);
+    } else if (status === 'unauthenticated') {
+      setAccessToken(null);
+    }
+  }, [session, status]);
 
   return <>{children}</>;
 }

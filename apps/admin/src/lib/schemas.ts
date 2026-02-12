@@ -54,37 +54,24 @@ export interface ApiUser {
 }
 
 export interface AuthResponse {
-  message: string;
-  statusCode: number;
-  data: {
-    user: ApiUser;
-    accessToken: string;
-    refreshToken: string;
-  };
+  user: ApiUser;
+  accessToken: string;
+  refreshToken: string;
 }
 
 export interface MessageResponse {
   message: string;
-  statusCode: number;
 }
 
-export interface UserResponse {
-  message: string;
-  statusCode: number;
-  data: ApiUser;
-}
+export type UserResponse = ApiUser;
 
 export interface PaginatedUsersResponse {
-  message: string;
-  statusCode: number;
-  data: {
-    data: ApiUser[];
-    meta: {
-      total: number;
-      page: number;
-      limit: number;
-      totalPages: number;
-    };
+  data: ApiUser[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
   };
 }
 

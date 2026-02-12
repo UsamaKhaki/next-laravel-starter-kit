@@ -2,14 +2,18 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
-import type { UserResponse, ApiUser } from '@/lib/schemas';
+import { useAccessToken } from '@/hooks/use-access-token';
+import type { UserResponse } from '@/lib/schemas';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export function ProfileCard() {
+  const token = useAccessToken();
+
   const { data, isPending, error } = useQuery({
     queryKey: ['me'],
-    queryFn: () => apiFetch<UserResponse>('/api/users/me'),
+    queryFn: () => apiFetch<UserResponse>('/api/users/me', {}, token),
+    enabled: !!token, // Don't fetch until we have a token
   });
 
   if (isPending) {
@@ -38,8 +42,6 @@ export function ProfileCard() {
     );
   }
 
-  const user: ApiUser = data.data;
-
   return (
     <Card className="max-w-md">
       <CardHeader>
@@ -48,15 +50,15 @@ export function ProfileCard() {
       <CardContent className="space-y-4">
         <div>
           <p className="text-sm font-medium text-muted-foreground">Name</p>
-          <p className="text-lg font-semibold">{user.name || '—'}</p>
+          <p className="text-lg font-semibold">{data.name || '—'}</p>
         </div>
         <div>
           <p className="text-sm font-medium text-muted-foreground">Email</p>
-          <p className="text-lg">{user.email}</p>
+          <p className="text-lg">{data.email}</p>
         </div>
         <div>
           <p className="text-sm font-medium text-muted-foreground">Member since</p>
-          <p className="text-sm">{new Date(user.createdAt).toLocaleDateString()}</p>
+          <p className="text-sm">{new Date(data.createdAt).toLocaleDateString()}</p>
         </div>
       </CardContent>
     </Card>

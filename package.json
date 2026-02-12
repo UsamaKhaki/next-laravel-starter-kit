@@ -4,7 +4,9 @@
   "packageManager": "pnpm@10.6.0",
   "scripts": {
     "build": "turbo run build",
-    "dev": "turbo run dev",
+    "dev": "concurrently --names admin,api --prefix-colors blue,green \"pnpm dev:admin\" \"pnpm dev:api\"",
+    "dev:admin": "turbo run dev",
+    "dev:api": "cd apps/api && php artisan serve --port=3003",
     "lint": "turbo run lint",
     "check-types": "turbo run check-types",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs,json,md,yaml,yml}\"",
@@ -21,6 +23,7 @@
     "@commitlint/cli": "^20.4.1",
     "@commitlint/config-conventional": "^20.4.1",
     "@repo/eslint-config": "workspace:*",
+    "concurrently": "^9.2.1",
     "eslint": "^9.21.0",
     "husky": "^9.1.7",
     "lint-staged": "^16.2.7",

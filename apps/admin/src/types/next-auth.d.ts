@@ -14,6 +14,8 @@ declare module 'next-auth/jwt' {
     id?: string;
     accessToken?: string;
     refreshToken?: string;
+    accessTokenExpiry?: number;
     provider?: string;
+    error?: string;
   }
 }

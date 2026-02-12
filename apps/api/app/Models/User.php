@@ -16,6 +16,15 @@ class User extends Authenticatable implements JWTSubject
     use HasFactory, HasUuids, Notifiable;
 
     /**
+     * Default attribute values.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'role' => 'USER',
+    ];
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
@@ -76,7 +85,7 @@ class User extends Authenticatable implements JWTSubject
     {
         return [
             'email' => $this->email,
-            'role' => $this->role->value,
+            'role' => $this->role?->value ?? Role::USER->value,
         ];
     }
 

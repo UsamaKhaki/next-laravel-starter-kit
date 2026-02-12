@@ -17,13 +17,18 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003';
  *     body: JSON.stringify({ email, password }),
  *   });
  */
-export async function apiFetch<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = getAccessToken();
+export async function apiFetch<T = unknown>(
+  path: string,
+  options: RequestInit = {},
+  token?: string | null,
+): Promise<T> {
+  // Use explicitly passed token, fall back to in-memory store
+  const accessToken = token ?? getAccessToken();
 
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     ...(options.headers as Record<string, string>),
   };
 
