@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from 'next-themes';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
-import { tsr } from '@/lib/tsr';
 import { setAccessToken } from '@/lib/auth-token';
 
 /**
@@ -42,12 +41,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <SessionProvider>
         <AuthSync>
           <QueryClientProvider client={queryClient}>
-            <tsr.ReactQueryProvider>
-              <TooltipProvider>
-                {children}
-                <Toaster richColors closeButton />
-              </TooltipProvider>
-            </tsr.ReactQueryProvider>
+            <TooltipProvider>
+              {children}
+              <Toaster richColors closeButton />
+            </TooltipProvider>
           </QueryClientProvider>
         </AuthSync>
       </SessionProvider>

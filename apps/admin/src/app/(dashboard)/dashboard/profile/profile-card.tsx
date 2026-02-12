@@ -1,12 +1,15 @@
 'use client';
 
-import { tsr } from '@/lib/tsr';
+import { useQuery } from '@tanstack/react-query';
+import { apiFetch } from '@/lib/api-client';
+import type { UserResponse, ApiUser } from '@/lib/schemas';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export function ProfileCard() {
-  const { data, isPending, error } = tsr.users.getMe.useQuery({
+  const { data, isPending, error } = useQuery({
     queryKey: ['me'],
+    queryFn: () => apiFetch<UserResponse>('/api/users/me'),
   });
 
   if (isPending) {
@@ -23,7 +26,7 @@ export function ProfileCard() {
     );
   }
 
-  if (error || !data || data.status !== 200) {
+  if (error || !data) {
     return (
       <Card className="max-w-md">
         <CardContent className="pt-6">
@@ -35,7 +38,7 @@ export function ProfileCard() {
     );
   }
 
-  const user = data.body;
+  const user: ApiUser = data.data;
 
   return (
     <Card className="max-w-md">

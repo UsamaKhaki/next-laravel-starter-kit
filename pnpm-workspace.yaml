@@ -1,12 +1,6 @@
 packages:
-  - apps/*
+  - apps/admin
   - packages/*
 ignoredBuiltDependencies:
-  - '@nestjs/core'
-  - '@prisma/client'
-  - '@prisma/engines'
-  - '@scarf/scarf'
-  - bcrypt
   - esbuild
-  - prisma
   - sharp

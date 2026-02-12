@@ -7,10 +7,10 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
   title: {
-    default: 'Next-Nest Starter Kit',
-    template: '%s | Next-Nest Starter Kit',
+    default: 'Next-Laravel Starter Kit',
+    template: '%s | Next-Laravel Starter Kit',
   },
-  description: 'A production-ready Next.js + Nest.js monorepo starter kit',
+  description: 'A production-ready Next.js + Laravel monorepo starter kit',
 };
 
 export default function RootLayout({

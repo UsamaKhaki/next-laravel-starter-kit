@@ -2,15 +2,17 @@ import NextAuth from 'next-auth';
 import Google from 'next-auth/providers/google';
 import Credentials from 'next-auth/providers/credentials';
 
+const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:3003';
+
 /**
  * NextAuth v5 (Auth.js) configuration.
  *
  * Providers:
- *   - Google OAuth — social login
- *   - Credentials — email/password via backend API
+ *   - Google OAuth — social login via Laravel Socialite
+ *   - Credentials — email/password via Laravel API
  *
  * The session strategy is JWT. On sign-in, we store the backend
- * tokens (from Credentials) or the user info (from Google) in the JWT,
+ * tokens (from Credentials or Google social-login) in the JWT,
  * then expose them in the session for client components.
  */
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -31,28 +33,26 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         try {
-          const res = await fetch(
-            `${process.env.BACKEND_URL || 'http://localhost:3003'}/api/auth/login`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                email: credentials.email,
-                password: credentials.password,
-              }),
-            },
-          );
+          const res = await fetch(`${BACKEND_URL}/api/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: credentials.email,
+              password: credentials.password,
+            }),
+          });
 
           if (!res.ok) {
             return null;
           }
 
-          const data = await res.json();
+          const json = await res.json();
+          const data = json.data;
 
           // Return user object — stored in the JWT
           return {
             id: data.user?.id || (credentials.email as string),
-            email: credentials.email as string,
+            email: data.user?.email || (credentials.email as string),
             name: data.user?.name || null,
             accessToken: data.accessToken,
             refreshToken: data.refreshToken,
@@ -72,23 +72,54 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     async jwt({ token, user, account }) {
-      // Initial sign-in
-      if (user) {
+      // Initial sign-in with Credentials
+      if (user && account?.provider === 'credentials') {
         token.id = user.id;
         token.email = user.email;
         token.name = user.name;
-      }
-
-      // Store backend tokens from Credentials provider
-      if (account?.provider === 'credentials' && user) {
         token.accessToken = (user as { accessToken?: string }).accessToken;
         token.refreshToken = (user as { refreshToken?: string }).refreshToken;
+        token.provider = 'credentials';
+        return token;
       }
 
-      // Store Google tokens
-      if (account?.provider === 'google') {
-        token.provider = 'google';
-        token.accessToken = account.access_token;
+      // Initial sign-in with Google — call Laravel social-login endpoint
+      if (account?.provider === 'google' && account.access_token) {
+        try {
+          const res = await fetch(`${BACKEND_URL}/api/auth/social-login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              provider: 'google',
+              accessToken: account.access_token,
+            }),
+          });
+
+          if (res.ok) {
+            const json = await res.json();
+            const data = json.data;
+
+            token.id = data.user?.id;
+            token.email = data.user?.email;
+            token.name = data.user?.name;
+            token.accessToken = data.accessToken;
+            token.refreshToken = data.refreshToken;
+            token.provider = 'google';
+          }
+        } catch {
+          // If social-login fails, still store basic info from Google
+          token.id = user?.id;
+          token.email = user?.email;
+          token.name = user?.name;
+          token.provider = 'google';
+        }
+        return token;
+      }
+
+      // On subsequent requests, try to refresh if access token may be expired
+      // JWT TTL is 15 minutes — refresh proactively
+      if (token.refreshToken) {
+        return await refreshAccessToken(token);
       }
 
       return token;
@@ -100,7 +131,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.name = token.name as string;
       }
       // Expose accessToken to the client (for API calls)
-      (session as { accessToken?: string }).accessToken = token.accessToken as string;
+      session.accessToken = token.accessToken as string;
       return session;
     },
     async authorized({ auth }) {
@@ -108,3 +139,47 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
+
+/**
+ * Attempt to refresh the access token using the stored refresh token.
+ * If refresh fails, clear the tokens so the user is prompted to re-authenticate.
+ */
+async function refreshAccessToken(
+  token: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        refreshToken: token.refreshToken,
+      }),
+    });
+
+    if (!res.ok) {
+      // Refresh token is invalid/expired — clear tokens
+      return {
+        ...token,
+        accessToken: undefined,
+        refreshToken: undefined,
+        error: 'RefreshTokenError',
+      };
+    }
+
+    const json = await res.json();
+    const data = json.data;
+
+    return {
+      ...token,
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken, // Rotated refresh token
+    };
+  } catch {
+    return {
+      ...token,
+      accessToken: undefined,
+      refreshToken: undefined,
+      error: 'RefreshTokenError',
+    };
+  }
+}

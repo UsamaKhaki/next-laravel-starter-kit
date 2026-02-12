@@ -6,8 +6,10 @@ import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { ForgotPasswordSchema, VerifyOtpSchema, ResetPasswordSchema } from '@repo/contracts';
-import { tsr } from '@/lib/tsr';
+import { useMutation } from '@tanstack/react-query';
+import { ForgotPasswordSchema, VerifyOtpSchema, ResetPasswordSchema } from '@/lib/schemas';
+import { apiFetch, ApiFetchError } from '@/lib/api-client';
+import type { MessageResponse } from '@/lib/schemas';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InputField } from '@/components/form-fields';
@@ -51,34 +53,39 @@ export function ForgotPasswordForm() {
   });
 
   // ─── Mutations ─────────────────────────────────────────────
-  const forgotPasswordMutation = tsr.auth.forgotPassword.useMutation({
-    onError: (err) => {
-      if (err instanceof Error) {
-        setError('Something went wrong. Please try again.');
-      } else {
-        setError((err.body as { message: string }).message);
-      }
-    },
+  const handleMutationError = (err: Error) => {
+    if (err instanceof ApiFetchError) {
+      setError(err.message);
+    } else {
+      setError('Something went wrong. Please try again.');
+    }
+  };
+
+  const forgotPasswordMutation = useMutation({
+    mutationFn: (data: { email: string }) =>
+      apiFetch<MessageResponse>('/api/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    onError: handleMutationError,
   });
 
-  const verifyOtpMutation = tsr.auth.verifyOtp.useMutation({
-    onError: (err) => {
-      if (err instanceof Error) {
-        setError('Something went wrong. Please try again.');
-      } else {
-        setError((err.body as { message: string }).message);
-      }
-    },
+  const verifyOtpMutation = useMutation({
+    mutationFn: (data: { email: string; otp: string }) =>
+      apiFetch<MessageResponse>('/api/auth/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    onError: handleMutationError,
   });
 
-  const resetPasswordMutation = tsr.auth.resetPassword.useMutation({
-    onError: (err) => {
-      if (err instanceof Error) {
-        setError('Something went wrong. Please try again.');
-      } else {
-        setError((err.body as { message: string }).message);
-      }
-    },
+  const resetPasswordMutation = useMutation({
+    mutationFn: (data: { email: string; otp: string; password: string }) =>
+      apiFetch<MessageResponse>('/api/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    onError: handleMutationError,
   });
 
   const isLoading =
@@ -92,7 +99,7 @@ export function ForgotPasswordForm() {
     setEmail(data.email);
 
     forgotPasswordMutation.mutate(
-      { body: { email: data.email } },
+      { email: data.email },
       {
         onSuccess: () => {
           toast.success('A verification code has been sent to your email.');
@@ -108,7 +115,7 @@ export function ForgotPasswordForm() {
     setOtp(data.otp);
 
     verifyOtpMutation.mutate(
-      { body: { email, otp: data.otp } },
+      { email, otp: data.otp },
       {
         onSuccess: () => {
           toast.success('Code verified! Set your new password.');
@@ -124,7 +131,7 @@ export function ForgotPasswordForm() {
     setError(null);
 
     resetPasswordMutation.mutate(
-      { body: { email, otp, password: data.password } },
+      { email, otp, password: data.password },
       {
         onSuccess: () => {
           toast.success('Password reset successfully! Redirecting to login...');
@@ -139,7 +146,7 @@ export function ForgotPasswordForm() {
   function handleResendOtp() {
     setError(null);
     forgotPasswordMutation.mutate(
-      { body: { email } },
+      { email },
       {
         onSuccess: () => {
           toast.success('A new code has been sent to your email.');

@@ -6,8 +6,10 @@ import { signIn } from 'next-auth/react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
-import { RegisterSchema } from '@repo/contracts';
-import { tsr } from '@/lib/tsr';
+import { useMutation } from '@tanstack/react-query';
+import { RegisterSchema } from '@/lib/schemas';
+import { apiFetch, ApiFetchError } from '@/lib/api-client';
+import type { AuthResponse } from '@/lib/schemas';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -25,12 +27,17 @@ export function RegisterForm() {
     defaultValues: { name: '', email: '', password: '' },
   });
 
-  const registerMutation = tsr.auth.register.useMutation({
+  const registerMutation = useMutation({
+    mutationFn: (data: RegisterValues) =>
+      apiFetch<AuthResponse>('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
     onError: (err) => {
-      if (err instanceof Error) {
-        setError('Something went wrong. Please try again.');
+      if (err instanceof ApiFetchError) {
+        setError(err.message);
       } else {
-        setError((err.body as { message: string }).message);
+        setError('Something went wrong. Please try again.');
       }
     },
   });
@@ -38,24 +45,21 @@ export function RegisterForm() {
   function onSubmit(data: RegisterValues) {
     setError(null);
 
-    registerMutation.mutate(
-      { body: data },
-      {
-        onSuccess: async () => {
-          const result = await signIn('credentials', {
-            email: data.email,
-            password: data.password,
-            redirect: false,
-          });
+    registerMutation.mutate(data, {
+      onSuccess: async () => {
+        const result = await signIn('credentials', {
+          email: data.email,
+          password: data.password,
+          redirect: false,
+        });
 
-          if (result?.error) {
-            window.location.href = '/login';
-          } else {
-            window.location.href = '/dashboard';
-          }
-        },
+        if (result?.error) {
+          window.location.href = '/login';
+        } else {
+          window.location.href = '/dashboard';
+        }
       },
-    );
+    });
   }
 
   async function handleGoogleSignIn() {

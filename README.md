@@ -1,39 +1,46 @@
-# Next-Nest Starter Kit
+# Next-Laravel Starter Kit
 
-A production-ready **Turborepo monorepo** with **Next.js 15** and **Nest.js 11** — featuring end-to-end type safety from database to UI using **ts-rest** shared contracts.
+A production-ready **monorepo** with **Next.js 15** and **Laravel 12** — featuring a clean SRP architecture with interface-based service binding, JWT authentication, Google OAuth, and a modern React frontend.
 
 ## ✨ Features
 
-- **Monorepo** — Turborepo + pnpm workspaces, shared packages, single lint/format config
-- **End-to-end type safety** — ts-rest contracts + Zod schemas shared between frontend & backend
-- **Authentication** — NextAuth v5 with Google OAuth + Credentials (email/password), JWT strategy
+- **Monorepo** — Turborepo + pnpm workspaces (frontend), Composer (backend)
+- **Authentication** — JWT (access + refresh tokens) via php-open-source-saver/jwt-auth, with token rotation and DB-backed revocation
+- **Google OAuth** — Laravel Socialite backend integration + NextAuth v5 frontend flow
 - **Forgot password** — OTP-based reset flow via SendGrid email
+- **SRP architecture** — Controller → Service → Repository with interface-based service binding
+- **API docs** — L5-Swagger (OpenAPI) auto-generated from annotations
 - **UI components** — shadcn/ui (57+ components), Tailwind CSS v4, dark mode via next-themes
 - **Forms** — React Hook Form + Zod validation with reusable field wrappers (`InputField`, `SelectField`, `CheckboxField`)
+- **API calls** — React Query (TanStack Query v5) with a shared `apiFetch` wrapper
 - **Dashboard** — Sidebar layout (shadcn sidebar-08 block) with nav, user menu, and sign-out
-- **API docs** — Auto-generated Swagger/OpenAPI from ts-rest contracts
-- **Database** — Prisma ORM with PostgreSQL, migrations, and seeding
+- **Database** — Eloquent ORM with PostgreSQL, UUID primary keys, migrations, and seeding
+- **Refresh tokens** — DB-stored with hashing, per-token revocation, rotation, and scheduled cleanup
 - **Code quality** — ESLint, Prettier, Husky, lint-staged, commitlint (Conventional Commits)
-- **Backend architecture** — Single Responsibility Principle (Controller → Service → Repository)
 
 ## 🏗 Tech Stack
 
-| Layer      | Technology                            | Version     |
-| ---------- | ------------------------------------- | ----------- |
-| Monorepo   | Turborepo + pnpm                      | 2.8 / 10.6  |
-| Frontend   | Next.js (App Router, Turbopack)       | 15.5        |
-| Backend    | Nest.js                               | 11.1        |
-| UI Library | shadcn/ui + Tailwind CSS              | v4          |
-| Contracts  | ts-rest + Zod                         | 3.52 / 3.24 |
-| Auth       | NextAuth (Auth.js)                    | v5 beta     |
-| Database   | Prisma + PostgreSQL                   | 6.19        |
-| Forms      | React Hook Form + @hookform/resolvers | 7.71 / 5.2  |
-| Language   | TypeScript (strict)                   | 5.7+        |
+| Layer      | Technology                            | Version    |
+| ---------- | ------------------------------------- | ---------- |
+| Monorepo   | Turborepo + pnpm                      | 2.8 / 10.6 |
+| Frontend   | Next.js (App Router, Turbopack)       | 15.5       |
+| Backend    | Laravel                               | 12.x       |
+| Language   | PHP                                   | 8.3+       |
+| UI Library | shadcn/ui + Tailwind CSS              | v4         |
+| Auth (FE)  | NextAuth (Auth.js)                    | v5 beta    |
+| Auth (BE)  | php-open-source-saver/jwt-auth        | latest     |
+| OAuth      | Laravel Socialite                     | latest     |
+| Database   | Eloquent ORM + PostgreSQL             | latest     |
+| API Docs   | L5-Swagger (OpenAPI)                  | latest     |
+| Forms      | React Hook Form + @hookform/resolvers | 7.x / 5.x  |
+| Validation | Zod (frontend) + Form Requests (BE)   | 3.x        |
+| API Client | TanStack React Query                  | v5         |
+| Language   | TypeScript (strict)                   | 5.7+       |
 
 ## 📁 Project Structure
 
 ```
-next-nest-starter-kit/
+next-laravel-starter-kit/
 ├── apps/
 │   ├── admin/                    → Next.js frontend (port 3002)
 │   │   └── src/
@@ -49,39 +56,43 @@ next-nest-starter-kit/
 │   │       │   ├── nav-main.tsx
 │   │       │   ├── nav-user.tsx
 │   │       │   └── providers.tsx
-│   │       ├── lib/              → tsr client, auth-token store
+│   │       ├── lib/
+│   │       │   ├── api-client.ts → Fetch wrapper with auth headers
+│   │       │   ├── schemas.ts    → Zod validation schemas
+│   │       │   ├── auth-token.ts → In-memory token store
+│   │       │   └── utils.ts
 │   │       ├── hooks/            → Custom hooks
-│   │       ├── auth.ts           → NextAuth config
+│   │       ├── auth.ts           → NextAuth config (Google + Credentials)
 │   │       └── middleware.ts     → Route protection
 │   │
-│   └── api/                      → Nest.js backend (port 3003)
-│       └── src/
-│           ├── modules/
-│           │   ├── auth/         → Auth controller, service, strategies
-│           │   ├── users/        → Users controller, service, repository
-│           │   ├── email/        → SendGrid email service
-│           │   └── health/       → Health check endpoint
-│           ├── common/
-│           │   ├── decorators/   → @CurrentUser() etc.
-│           │   ├── filters/      → Exception filters
-│           │   ├── guards/       → JwtAuthGuard
-│           │   └── interceptors/ → Logging interceptor
-│           ├── database/         → DatabaseService (Prisma)
-│           └── main.ts           → Bootstrap, Swagger, CORS, Helmet
+│   └── api/                      → Laravel backend (port 3003)
+│       ├── app/
+│       │   ├── Contracts/        → Service & repository interfaces
+│       │   ├── Enums/            → Role enum
+│       │   ├── Http/
+│       │   │   ├── Controllers/  → AuthController, UserController
+│       │   │   ├── Middleware/    → JWT auth, request logging
+│       │   │   └── Requests/     → Form Request validation classes
+│       │   ├── Models/           → User, RefreshToken (Eloquent)
+│       │   ├── Providers/        → Service provider bindings
+│       │   ├── Repositories/     → Eloquent data access layer
+│       │   ├── Services/         → Business logic layer
+│       │   ├── Mail/             → Mailable classes (OTP email)
+│       │   └── EmailProviders/   → SendGrid provider implementation
+│       ├── database/
+│       │   ├── migrations/       → users, refresh_tokens tables
+│       │   └── seeders/
+│       ├── routes/
+│       │   └── api.php           → API route definitions
+│       └── config/               → jwt, cors, l5-swagger, services
 │
 ├── packages/
-│   ├── contracts/                → Shared ts-rest contracts + Zod schemas
-│   │   └── src/
-│   │       ├── contracts/        → auth.contract.ts, users.contract.ts
-│   │       └── schemas/          → auth.schema.ts, user.schema.ts, common.schema.ts
-│   ├── database/                 → Prisma schema + migrations
 │   ├── eslint-config/            → Shared ESLint config
 │   └── typescript-config/        → Shared tsconfig
 │
 ├── turbo.json
 ├── pnpm-workspace.yaml
 ├── commitlint.config.mjs
-├── .prettierrc
 ├── eslint.config.mjs
 └── CLAUDE.md                     → AI assistant conventions reference
 ```
@@ -92,14 +103,23 @@ next-nest-starter-kit/
 
 - **Node.js** ≥ 20
 - **pnpm** ≥ 10.6 (`npm install -g pnpm`)
+- **PHP** ≥ 8.3
+- **Composer** ≥ 2.x
 - **PostgreSQL** running locally (or a remote connection string)
 
 ### 1. Clone & Install
 
 ```bash
-git clone <repo-url> next-nest-starter-kit
-cd next-nest-starter-kit
+git clone <repo-url> next-laravel-starter-kit
+cd next-laravel-starter-kit
+
+# Install frontend dependencies
 pnpm install
+
+# Install backend dependencies
+cd apps/api
+composer install
+cd ../..
 ```
 
 ### 2. Set Up Environment Variables
@@ -107,9 +127,6 @@ pnpm install
 Copy the example files and fill in your values:
 
 ```bash
-# Database
-cp packages/database/.env.example packages/database/.env
-
 # Backend API
 cp apps/api/.env.example apps/api/.env
 
@@ -117,36 +134,36 @@ cp apps/api/.env.example apps/api/.env
 cp apps/admin/.env.example apps/admin/.env
 ```
 
-#### `packages/database/.env`
-
-```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/starter_kit?schema=public"
-```
-
 #### `apps/api/.env`
 
 ```env
-PORT=3003
-NODE_ENV=development
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/starter_kit?schema=public"
-JWT_SECRET="change-me-to-a-real-secret"
-JWT_EXPIRES_IN="15m"
-JWT_REFRESH_SECRET="change-me-to-a-real-refresh-secret"
-JWT_REFRESH_EXPIRES_IN="7d"
-CORS_ORIGINS="http://localhost:3001,http://localhost:3002"
-SENDGRID_API_KEY="your-sendgrid-api-key"
-SENDGRID_FROM_EMAIL="noreply@example.com"
+APP_PORT=3003
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=starter_kit
+DB_USERNAME=postgres
+DB_PASSWORD=postgres
+JWT_SECRET=change-me-to-a-real-secret
+JWT_REFRESH_SECRET=change-me-to-a-real-refresh-secret
+JWT_TTL=15
+JWT_REFRESH_TTL=10080
+CORS_ORIGINS=http://localhost:3001,http://localhost:3002
+SENDGRID_API_KEY=your-sendgrid-api-key
+MAIL_FROM_ADDRESS=noreply@example.com
+GOOGLE_CLIENT_ID=your-google-client-id
+GOOGLE_CLIENT_SECRET=your-google-client-secret
 ```
 
 #### `apps/admin/.env`
 
 ```env
-NEXT_PUBLIC_API_URL="http://localhost:3003"
-AUTH_SECRET="generate-with-npx-auth-secret"
-AUTH_URL="http://localhost:3002"
-GOOGLE_CLIENT_ID="your-google-client-id"
-GOOGLE_CLIENT_SECRET="your-google-client-secret"
-BACKEND_URL="http://localhost:3003"
+NEXT_PUBLIC_API_URL=http://localhost:3003
+AUTH_SECRET=generate-with-npx-auth-secret
+AUTH_URL=http://localhost:3002
+GOOGLE_CLIENT_ID=your-google-client-id
+GOOGLE_CLIENT_SECRET=your-google-client-secret
+BACKEND_URL=http://localhost:3003
 ```
 
 > **Tip:** Generate `AUTH_SECRET` by running `npx auth secret`
@@ -154,46 +171,66 @@ BACKEND_URL="http://localhost:3003"
 ### 3. Set Up Database
 
 ```bash
-# Generate Prisma client
-pnpm db:generate
+cd apps/api
 
-# Push schema to database (creates tables)
-pnpm db:push
+# Generate application key
+php artisan key:generate
 
-# Or run migrations (recommended for production)
-pnpm db:migrate
+# Run migrations
+php artisan migrate
+
+# (Optional) Seed the database
+php artisan db:seed
 ```
 
 ### 4. Start Development
+
+Start the Laravel backend and Next.js frontend in separate terminals:
+
+```bash
+# Terminal 1 — Backend
+cd apps/api
+php artisan serve --port=3003
+
+# Terminal 2 — Frontend (from root)
+pnpm dev
+```
+
+Or use the root dev command which starts both:
 
 ```bash
 pnpm dev
 ```
 
-This starts both apps concurrently:
-
 | App             | URL                        |
 | --------------- | -------------------------- |
 | Admin (Next.js) | http://localhost:3002      |
-| API (Nest.js)   | http://localhost:3003      |
+| API (Laravel)   | http://localhost:3003      |
 | Swagger Docs    | http://localhost:3003/docs |
 
 ## 📜 Available Scripts
 
-Run from the project root:
+### Root (pnpm / Turborepo)
 
-| Command             | Description                            |
-| ------------------- | -------------------------------------- |
-| `pnpm dev`          | Start all apps in development mode     |
-| `pnpm build`        | Build all packages & apps              |
-| `pnpm lint`         | Lint all packages                      |
-| `pnpm check-types`  | Type-check all packages                |
-| `pnpm format`       | Format all files with Prettier         |
-| `pnpm format:check` | Check formatting without writing       |
-| `pnpm db:generate`  | Generate Prisma client                 |
-| `pnpm db:migrate`   | Run database migrations                |
-| `pnpm db:push`      | Push Prisma schema to database         |
-| `pnpm db:studio`    | Open Prisma Studio (visual DB browser) |
+| Command            | Description                        |
+| ------------------ | ---------------------------------- |
+| `pnpm dev`         | Start all apps in development mode |
+| `pnpm build`       | Build frontend packages            |
+| `pnpm lint`        | Lint frontend packages             |
+| `pnpm check-types` | Type-check frontend packages       |
+| `pnpm format`      | Format all files with Prettier     |
+
+### Backend (apps/api — Artisan)
+
+| Command                            | Description                        |
+| ---------------------------------- | ---------------------------------- |
+| `php artisan serve --port=3003`    | Start Laravel dev server           |
+| `php artisan migrate`              | Run database migrations            |
+| `php artisan migrate:fresh --seed` | Reset DB and re-seed               |
+| `php artisan db:seed`              | Run seeders                        |
+| `php artisan l5-swagger:generate`  | Regenerate Swagger/OpenAPI docs    |
+| `php artisan schedule:run`         | Run scheduled tasks (prune tokens) |
+| `composer install`                 | Install PHP dependencies           |
 
 ## 🔐 Authentication
 
@@ -202,46 +239,144 @@ The starter kit comes with a complete auth system:
 ### Providers
 
 - **Credentials** — Email + password login with bcrypt hashing
-- **Google OAuth** — Sign in with Google (configure in [Google Cloud Console](https://console.cloud.google.com/apis/credentials))
+- **Google OAuth** — Sign in with Google via Laravel Socialite (backend user creation) + NextAuth (frontend session)
 
 ### Flow
 
-1. User signs in via NextAuth on the frontend
-2. NextAuth calls the Nest.js API to validate credentials (or creates user via OAuth)
-3. JWT access token is returned and stored in the NextAuth session
-4. `AuthSync` component syncs the token to an in-memory store
-5. `tsr` (ts-rest client) attaches `Authorization: Bearer <token>` to every API request
-6. Nest.js API validates the JWT via `JwtAuthGuard`
+1. **Credentials login:** User signs in → NextAuth calls `POST /api/auth/login` on Laravel → Laravel validates, returns `{ user, accessToken, refreshToken }` → tokens stored in NextAuth JWT → `AuthSync` syncs access token to in-memory store → `apiFetch` attaches `Authorization: Bearer <token>` to API requests
+2. **Google OAuth:** User clicks "Sign in with Google" → NextAuth handles OAuth flow → on success, NextAuth calls `POST /api/auth/social-login` on Laravel with Google access token → Laravel uses Socialite to validate + upsert user → returns `{ user, accessToken, refreshToken }` → same flow as credentials from here
+3. **Token refresh:** NextAuth `jwt` callback detects near-expiry access token → calls `POST /api/auth/refresh` → Laravel verifies, revokes old refresh token, issues new pair (rotation) → NextAuth JWT updated
 
 ### Forgot Password
 
-1. User enters email → API generates a 6-digit OTP and sends it via SendGrid
-2. User enters OTP → API verifies it
-3. User sets new password → API updates the password hash
+1. User enters email → `POST /api/auth/forgot-password` → Laravel generates 6-digit OTP, stores on user record, sends via SendGrid
+2. User enters OTP → `POST /api/auth/verify-otp` → Laravel verifies OTP and expiry
+3. User sets new password → `POST /api/auth/reset-password` → Laravel re-verifies OTP, hashes new password, clears OTP fields
 
 ### Route Protection
 
-- Frontend middleware protects all routes except `/login`, `/register`, `/forgot-password`
-- Backend uses `@UseGuards(JwtAuthGuard)` on protected controllers
+- **Frontend:** NextAuth middleware protects all routes except `/login`, `/register`, `/forgot-password`
+- **Backend:** Global JWT middleware on all `/api/*` routes; `#[Public]` attribute exempts auth routes
 
-## 🧩 Shared Contracts
+### Refresh Tokens
 
-The `@repo/contracts` package is the **single source of truth** for all API types:
+- Stored in `refresh_tokens` table (hashed, with expiry and revocation timestamps)
+- **Rotation:** Each refresh issues a new pair and revokes the old token
+- **Revocation:** Logout revokes current token; admin can revoke all tokens for a user
+- **Cleanup:** Scheduled Laravel command prunes expired/revoked tokens daily
 
-```typescript
-// packages/contracts/src/index.ts
-export const contract = c.router(
-  {
-    auth: authContract, // login, register, forgot-password, verify-otp, reset-password
-    users: usersContract, // getMe, getUsers, getUser, updateUser, deleteUser
-  },
-  { pathPrefix: '/api' },
-);
+## 🏛 Backend Architecture
+
+Every API module follows the **Single Responsibility Principle** with interface-based service binding:
+
+```
+Controller  →  HTTP handling, Form Request validation
+Service     →  Business logic (implements ServiceInterface)
+Repository  →  Database queries via Eloquent (implements RepositoryInterface)
 ```
 
-- **Backend** uses contracts with `@TsRestHandler(contract.resource.method)` decorators
-- **Frontend** gets fully typed hooks automatically via `tsr.resource.method.useQuery()` / `.useMutation()`
-- **Zod schemas** are shared for both API validation and form validation (`zodResolver`)
+### Interface Binding
+
+Controllers type-hint **interfaces only** — never concrete classes:
+
+```php
+// AppServiceProvider.php
+$this->app->bind(AuthServiceInterface::class, AuthService::class);
+$this->app->bind(EmailProviderInterface::class, SendGridProvider::class);
+```
+
+Swapping implementations (e.g., SendGrid → Mailgun) requires changing only the binding — no controller or service changes.
+
+### Directory Structure
+
+```
+app/
+├── Contracts/        → Interfaces (AuthServiceInterface, UserRepositoryInterface, etc.)
+├── Http/Controllers/ → AuthController, UserController
+├── Http/Requests/    → Form Request validation (LoginRequest, RegisterRequest, etc.)
+├── Http/Middleware/   → JwtAuthenticate, RequestLogging
+├── Services/         → AuthService, UserService, EmailService
+├── Repositories/     → AuthRepository, UserRepository, RefreshTokenRepository
+├── Models/           → User, RefreshToken
+├── Enums/            → Role (USER, ADMIN)
+├── Mail/             → OtpMailable
+└── EmailProviders/   → SendGridProvider
+```
+
+### API Endpoints
+
+| Method   | Path                        | Auth   | Description                |
+| -------- | --------------------------- | ------ | -------------------------- |
+| `POST`   | `/api/auth/register`        | Public | Create account             |
+| `POST`   | `/api/auth/login`           | Public | Login, return JWT pair     |
+| `POST`   | `/api/auth/refresh`         | Public | Rotate refresh token       |
+| `POST`   | `/api/auth/forgot-password` | Public | Send OTP email             |
+| `POST`   | `/api/auth/verify-otp`      | Public | Verify OTP code            |
+| `POST`   | `/api/auth/reset-password`  | Public | Reset password with OTP    |
+| `POST`   | `/api/auth/social-login`    | Public | Google OAuth via Socialite |
+| `POST`   | `/api/auth/logout`          | JWT    | Revoke refresh token       |
+| `GET`    | `/api/users/me`             | JWT    | Current user profile       |
+| `GET`    | `/api/users`                | JWT    | Paginated user list        |
+| `GET`    | `/api/users/{id}`           | JWT    | Single user by ID          |
+| `PATCH`  | `/api/users/{id}`           | JWT    | Update user                |
+| `DELETE` | `/api/users/{id}`           | JWT    | Delete user                |
+
+### API Response Shapes
+
+```jsonc
+// Auth success
+{ "user": { "id", "email", "name", "role" }, "accessToken": "...", "refreshToken": "..." }
+
+// User object
+{ "id", "email", "name", "role", "createdAt", "updatedAt" }
+
+// Paginated list
+{ "data": [...], "meta": { "total", "page", "limit", "totalPages" } }
+
+// Error
+{ "message": "...", "statusCode": 422, "error": "Unprocessable Entity" }
+```
+
+## 🗄 Database
+
+### Schema
+
+**Users table:**
+
+| Column              | Type                 | Notes                    |
+| ------------------- | -------------------- | ------------------------ |
+| `id`                | UUID (PK)            | Auto-generated           |
+| `email`             | string (unique)      |                          |
+| `name`              | string (nullable)    |                          |
+| `password`          | string (nullable)    | Nullable for OAuth users |
+| `role`              | enum (USER, ADMIN)   | Default: USER            |
+| `otp`               | string (nullable)    | 6-digit code             |
+| `otp_expires_at`    | timestamp (nullable) | 10-minute TTL            |
+| `oauth_provider`    | string (nullable)    | e.g., "google"           |
+| `oauth_provider_id` | string (nullable)    | Provider's user ID       |
+| `email_verified_at` | timestamp (nullable) |                          |
+| `created_at`        | timestamp            |                          |
+| `updated_at`        | timestamp            |                          |
+
+**Refresh tokens table:**
+
+| Column       | Type                 | Notes             |
+| ------------ | -------------------- | ----------------- |
+| `id`         | UUID (PK)            | Auto-generated    |
+| `user_id`    | UUID (FK → users)    |                   |
+| `token`      | string (unique)      | Hashed value      |
+| `expires_at` | timestamp            |                   |
+| `revoked_at` | timestamp (nullable) | Set on revocation |
+| `created_at` | timestamp            |                   |
+| `updated_at` | timestamp            |                   |
+
+### Useful Commands
+
+```bash
+php artisan migrate              # Run pending migrations
+php artisan migrate:fresh --seed # Reset + re-seed
+php artisan db:seed              # Run seeders only
+```
 
 ## 🎨 UI & Components
 
@@ -286,56 +421,6 @@ toast.error('Something went wrong');
 
 Handled via `next-themes` with class-based toggling. The `ThemeProvider` is pre-configured in `providers.tsx`.
 
-## 🏛 Backend Architecture
-
-Every API module follows the **Single Responsibility Principle** with a 3-layer split:
-
-```
-Controller  →  HTTP handling, decorators, guards
-Service     →  Business logic, validation, data transformation
-Repository  →  Database queries (Prisma)
-```
-
-Example module structure:
-
-```
-modules/users/
-├── users.controller.ts    → @TsRestHandler, delegates to service
-├── users.service.ts       → Business logic, calls repository
-├── users.repository.ts    → Prisma queries via DatabaseService
-└── users.module.ts        → Module declaration
-```
-
-## 🗄 Database
-
-### Prisma Schema
-
-Located at `packages/database/prisma/schema.prisma`:
-
-```prisma
-model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  name      String?
-  password  String
-  role      Role     @default(USER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  otp          String?
-  otpExpiresAt DateTime?
-}
-
-enum Role { USER  ADMIN }
-```
-
-### Useful Commands
-
-```bash
-pnpm db:studio    # Visual database browser at http://localhost:5555
-pnpm db:migrate   # Create & apply migrations
-pnpm db:push      # Quick schema sync (dev only, no migration file)
-```
-
 ## ✅ Code Quality
 
 | Tool        | Purpose                                                               |
@@ -345,6 +430,7 @@ pnpm db:push      # Quick schema sync (dev only, no migration file)
 | Husky       | Git hooks — runs lint-staged pre-commit, commitlint on commit-msg     |
 | lint-staged | Auto-fix lint + format on staged files before commit                  |
 | commitlint  | Enforces [Conventional Commits](https://www.conventionalcommits.org/) |
+| PSR-12      | PHP coding standard for Laravel backend                               |
 
 ### Commit Message Format
 

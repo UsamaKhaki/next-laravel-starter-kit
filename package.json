@@ -1,5 +1,5 @@
 {
-  "name": "next-nest-starter-kit",
+  "name": "next-laravel-starter-kit",
   "private": true,
   "packageManager": "pnpm@10.6.0",
   "scripts": {
@@ -9,21 +9,12 @@
     "check-types": "turbo run check-types",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs,json,md,yaml,yml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs,json,md,yaml,yml}\"",
-    "db:generate": "turbo run db:generate",
-    "db:migrate": "turbo run db:migrate",
-    "db:push": "turbo run db:push",
-    "db:studio": "turbo run db:studio",
     "prepare": "husky"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
-      "@prisma/client",
-      "@prisma/engines",
-      "prisma",
-      "bcrypt",
       "esbuild",
-      "sharp",
-      "@nestjs/core"
+      "sharp"
     ]
   },
   "devDependencies": {
